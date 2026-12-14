@@ -3,6 +3,7 @@ package ru.mephi.web.tests;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import org.openqa.selenium.WebDriver;
 import org.testng.ITestResult;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -13,6 +14,7 @@ import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 import ru.mephi.web.pages.ArticlePage;
 import ru.mephi.web.pages.FeedPage;
+import ru.mephi.web.pages.SearchPage;
 
 import static org.testng.Assert.*;
 
@@ -74,7 +76,7 @@ public class PcaskTest {
         FeedPage category = home.openSection(section);
         // Then — проверяем название рубрики и наличие статьи
         String heading = category.heading();
-        assertTrue(heading.toLowerCase(java.util.Locale.ROOT).contains(section),
+        assertTrue(heading.toLowerCase(Locale.ROOT).contains(section),
                 "Ожидалась рубрика " + section + ", заголовок страницы — " + heading);
         assertFalse(category.firstTitle().isBlank());
     }
@@ -101,5 +103,54 @@ public class PcaskTest {
         // Then — восстановлена исходная лента
         assertEquals(feed.firstTitle(), title);
         assertEquals(driver.getCurrentUrl(), url);
+    }
+
+    @Test(description = "Поиск по ключевому слову находит публикацию о записи видеоуроков")
+    public void searchByKeyword() {
+        // Given — известна тема опубликованной статьи
+        String query = "видеоуроки";
+        // When — отправляем запрос через форму поиска
+        SearchPage results = new SearchPage(driver).submit(query);
+        // Then — проверяем, что найдена инструкция по записи видеоуроков
+        String title = results.matchingTitle("как записывать видеоуроки");
+        assertTrue(title.toLowerCase(Locale.ROOT).contains("на пк"), title);
+    }
+
+    @Test(description = "Поиск без совпадений показывает сообщение и не выводит статьи")
+    public void searchWithoutMatches() {
+        // Given — запрос не соответствует названию или тексту публикации
+        String query = "pcaskzxq718340nomatches";
+        // When — отправляем запрос
+        SearchPage results = new SearchPage(driver).submit(query);
+        // Then — проверяем сообщение и отсутствие карточек статей
+        assertEquals(results.emptyMessage(), "Ничего не найдено");
+        assertFalse(results.hasResults(), "В пустой выдаче появились публикации");
+    }
+
+    @Test(description = "После открытия публикации читателю доступен текст статьи")
+    public void readArticleContent() {
+        // Given — в ленте есть публикация
+        String title = home.firstTitle();
+        // When — открываем статью и читаем первый текстовый абзац
+        String paragraph = home.openFirstArticle().firstParagraph();
+        // Then — абзац содержит текст и не дублирует заголовок
+        assertTrue(paragraph.codePoints().anyMatch(Character::isLetter), paragraph);
+        assertNotEquals(paragraph.strip(), title);
+    }
+
+    @Test(description = "Кнопка браузера «Назад» возвращает читателя на вторую страницу ленты")
+    public void restorePageAfterBack() {
+        // Given — открываем статью со второй страницы ленты
+        FeedPage second = home.openSecondPage();
+        String title = second.firstTitle();
+        String url = driver.getCurrentUrl();
+        ArticlePage article = second.openFirstArticle();
+        assertEquals(article.heading(), title);
+        // When — возвращаемся через историю браузера
+        FeedPage restored = article.backToFeed();
+        // Then — сохранены адрес, номер страницы и первая публикация
+        assertEquals(restored.currentPage(), "2");
+        assertEquals(driver.getCurrentUrl(), url);
+        assertEquals(restored.firstTitle(), title);
     }
 }

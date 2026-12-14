@@ -2,7 +2,12 @@ package ru.mephi.mobile.tests;
 
 import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.android.options.UiAutomator2Options;
+import java.io.IOException;
 import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.openqa.selenium.OutputType;
+import org.testng.ITestResult;
 import java.net.MalformedURLException;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
@@ -36,8 +41,20 @@ public class WikipediaTest {
     }
 
     @AfterMethod(alwaysRun = true)
-    public void closeWikipedia() {
-        if (driver != null) {
+    public void closeWikipedia(ITestResult result) {
+        if (driver == null) {
+            return;
+        }
+        try {
+            if (result.getStatus() == ITestResult.FAILURE) {
+                Path dir = Files.createDirectories(Path.of("target", "failures"));
+                String name = result.getName() + "-" + result.getEndMillis();
+                Files.writeString(dir.resolve(name + ".xml"), driver.getPageSource());
+                Files.write(dir.resolve(name + ".png"), driver.getScreenshotAs(OutputType.BYTES));
+            }
+        } catch (IOException | RuntimeException e) {
+            System.err.println("Не удалось сохранить состояние экрана — " + e.getMessage());
+        } finally {
             driver.quit();
             driver = null;
         }
