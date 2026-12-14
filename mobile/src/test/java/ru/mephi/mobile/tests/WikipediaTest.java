@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.openqa.selenium.OutputType;
 import org.testng.ITestResult;
 import java.net.MalformedURLException;
@@ -95,5 +96,57 @@ public class WikipediaTest {
         ArticlePage article = search.openArticle(name);
         // Then — сверяем заголовок в тексте статьи
         assertEquals(article.heading(), name);
+    }
+
+    @Test(description = "Поиск без совпадений показывает сообщение вместо списка статей")
+    public void searchWithoutMatches() {
+        // Given — открыт поиск
+        SearchPage search = home.openSearch();
+        String query = "zzqwiki718340xyznomatch";
+        // When — вводим запрос, для которого нет статей
+        search.search(query);
+        // Then — проверяем сообщение, сохранённый запрос и отсутствие результатов
+        String message = search.emptyMessage();
+        assertTrue(message.startsWith("No results") || message.startsWith("No matches"), message);
+        assertEquals(search.query(), query);
+        assertFalse(search.hasResults());
+    }
+
+    @Test(description = "Замена запроса обновляет результаты в том же окне поиска")
+    public void replaceSearchQuery() {
+        // Given — в выдаче есть биография Марии Кюри
+        SearchPage search = home.openSearch().search("Marie Curie");
+        assertEquals(search.resultTitle("Marie Curie"), "Marie Curie");
+        // When — заменяем запрос без выхода из поиска
+        search.replaceQuery("Albert Einstein");
+        // Then — поле и результаты соответствуют новому запросу
+        assertEquals(search.query(), "Albert Einstein");
+        assertEquals(search.resultTitle("Albert Einstein"), "Albert Einstein");
+        assertFalse(search.hasTitle("Marie Curie"), "В выдаче осталась прежняя статья");
+    }
+
+    @Test(description = "Стрелка в панели поиска закрывает поиск и возвращает на главный экран")
+    public void returnFromSearch() {
+        // Given — открыто поле поиска
+        SearchPage search = home.openSearch();
+        search.query();
+        // When — нажимаем стрелку в панели поиска
+        WikipediaPage feed = search.close();
+        // Then — на главном экране снова доступна строка поиска
+        assertTrue(feed.searchAvailable());
+    }
+
+    @Test(description = "После прокрутки биографии виден новый фрагмент текста статьи")
+    public void scrollBiography() {
+        // Given — открыта статья и виден её текст
+        ArticlePage article = home.openSearch().search("Albert Einstein").openArticle("Albert Einstein");
+        assertEquals(article.heading(), "Albert Einstein");
+        List<String> before = article.readableFragments();
+        // When — проводим пальцем вверх по статье
+        article.scrollDown();
+        // Then — проверяем, что читателю доступна следующая часть статьи
+        List<String> after = article.changedFragments(before);
+        assertTrue(after.stream().anyMatch(text -> !before.contains(text)),
+                "После прокрутки не появилось новых фрагментов");
     }
 }

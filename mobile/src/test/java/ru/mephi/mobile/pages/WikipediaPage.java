@@ -15,6 +15,11 @@ public class WikipediaPage {
         this.driver = driver;
     }
 
+    public boolean searchAvailable() {
+        return new WebDriverWait(driver, Duration.ofSeconds(15))
+                .until(ExpectedConditions.elementToBeClickable(SEARCH)).isDisplayed();
+    }
+
     public SearchPage openSearch() {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(25));
         wait.until(ExpectedConditions.or(ExpectedConditions.visibilityOfElementLocated(SKIP),
