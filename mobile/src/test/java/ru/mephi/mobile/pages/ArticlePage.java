@@ -8,9 +8,8 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.ui.WebDriverWait;
 
-public class ArticlePage {
+public class ArticlePage extends BasePage {
     // Заголовок совпадает с названием WebView. Первый TextView может содержать подзаголовок.
     private static final By HEADING = By.xpath(
             "//android.webkit.WebView//*[@displayed='true' and normalize-space(@text)!=''"
@@ -18,12 +17,9 @@ public class ArticlePage {
     private static final By WEB_VIEW = By.className("android.webkit.WebView");
     private static final By TEXT = By.xpath(
             "//android.webkit.WebView//*[@displayed='true' and string-length(@text) >= 20]");
-    private final AndroidDriver driver;
-    private final WebDriverWait wait;
 
     ArticlePage(AndroidDriver driver) {
-        this.driver = driver;
-        wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+        super(driver, Duration.ofSeconds(30));
         wait.ignoring(StaleElementReferenceException.class);
     }
 

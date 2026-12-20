@@ -2,29 +2,23 @@ package ru.mephi.mobile.pages;
 
 import io.appium.java_client.AppiumBy;
 import io.appium.java_client.android.AndroidDriver;
-import java.time.Duration;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.WebDriverWait;
 
-public class SearchPage {
+public class SearchPage extends BasePage {
     private static final By NAVIGATE_UP = AppiumBy.accessibilityId("Navigate up");
     private static final By INPUT = By.id("org.wikipedia:id/search_src_text");
     private static final By TITLE = By.id("org.wikipedia:id/page_list_item_title");
     private static final By CLEAR = By.id("org.wikipedia:id/search_close_btn");
     private static final By NO_RESULTS = By.xpath(
             "//*[starts-with(@text,'No results') or starts-with(@text,'No matches')]");
-    private final AndroidDriver driver;
-    private final WebDriverWait wait;
 
     SearchPage(AndroidDriver driver) {
-        this.driver = driver;
-        wait = new WebDriverWait(driver, Duration.ofSeconds(25));
+        super(driver);
     }
 
     public SearchPage search(String query) {
-        wait.until(ExpectedConditions.elementToBeClickable(INPUT)).sendKeys(query);
+        clickable(INPUT).sendKeys(query);
         return this;
     }
 
@@ -43,12 +37,12 @@ public class SearchPage {
     }
 
     public void clearQuery() {
-        wait.until(ExpectedConditions.elementToBeClickable(CLEAR)).click();
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(TITLE));
+        click(CLEAR);
+        waitUntilHidden(TITLE);
     }
 
     public String emptyMessage() {
-        return wait.until(ExpectedConditions.visibilityOfElementLocated(NO_RESULTS)).getText();
+        return visible(NO_RESULTS).getText();
     }
 
     public boolean hasTitle(String title) {
@@ -61,17 +55,17 @@ public class SearchPage {
     }
 
     public SearchPage replaceQuery(String query) {
-        wait.until(ExpectedConditions.elementToBeClickable(INPUT)).clear();
+        clickable(INPUT).clear();
         return search(query);
     }
 
     public WikipediaPage close() {
-        wait.until(ExpectedConditions.elementToBeClickable(NAVIGATE_UP)).click();
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(INPUT));
+        click(NAVIGATE_UP);
+        waitUntilHidden(INPUT);
         return new WikipediaPage(driver);
     }
 
     public String query() {
-        return wait.until(ExpectedConditions.visibilityOfElementLocated(INPUT)).getText();
+        return visible(INPUT).getText();
     }
 }
